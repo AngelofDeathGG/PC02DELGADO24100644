@@ -3,7 +3,6 @@ package com.example.pc02delgado24100644.data.repository
 import com.example.pc02delgado24100644.data.model.Conversion
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -28,8 +27,6 @@ object FirestoreRepository {
     fun getConversions(uid: String): Flow<List<Conversion>> = callbackFlow {
         val subscription = db.collection("conversion")
             .whereEqualTo("uid", uid)
-            .orderBy("timestamp", Query.Direction.DESCENDING)
-            .limit(20)
             .addSnapshotListener { snapshot, e ->
                 if (e != null) {
                     close(e)
@@ -37,7 +34,7 @@ object FirestoreRepository {
                 }
                 val conversions = snapshot?.documents?.mapNotNull { doc ->
                     doc.toObject(Conversion::class.java)
-                } ?: emptyList()
+                }?.sortedByDescending { it.timestamp.seconds }?.take(20) ?: emptyList()
                 trySend(conversions)
             }
         awaitClose { subscription.remove() }
